@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AuthProvider from './context/AuthContext.jsx'
+import useAuth from './context/useAuth'
 import NavBar from './components/NavBar'
 import ProtectedRoute from './components/ProtectedRoute'
 import BookAppointmentPage from './pages/BookAppointmentPage'
@@ -10,6 +11,20 @@ import './App.css'
 
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel'))
 
+function HomeRoute() {
+  const { token, role } = useAuth()
+
+  if (token && role === 'doctor') {
+    return <Navigate to="/doctor" replace />
+  }
+
+  if (token && role === 'patient') {
+    return <Navigate to="/my-appointments" replace />
+  }
+
+  return <LoginPage />
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -18,11 +33,11 @@ function App() {
           <NavBar />
           <main className="app-main">
             <Routes>
-              <Route path="/" element={<LoginPage />} />
+              <Route path="/" element={<HomeRoute />} />
               <Route
                 path="/book"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="patient">
                     <BookAppointmentPage />
                   </ProtectedRoute>
                 }
@@ -30,7 +45,7 @@ function App() {
               <Route
                 path="/my-appointments"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="patient">
                     <MyAppointmentsPage />
                   </ProtectedRoute>
                 }

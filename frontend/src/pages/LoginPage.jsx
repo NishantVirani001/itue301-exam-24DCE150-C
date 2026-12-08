@@ -4,16 +4,25 @@ import axiosClient, { getApiError } from '../api/axiosClient'
 import useAuth from '../context/useAuth'
 
 export default function LoginPage() {
+  const [portal, setPortal] = useState('patient')
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
+  const { login, logout } = useAuth()
   const navigate = useNavigate()
+  const isDoctorPortal = portal === 'doctor'
   const isRegister = mode === 'register'
+  const demoDoctorPassword = import.meta.env.VITE_DEMO_DOCTOR_PASSWORD || ''
 
   const updateField = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+  }
+
+  const selectPortal = (nextPortal) => {
+    setPortal(nextPortal)
+    setMode('login')
+    setError('')
   }
 
   const handleSubmit = async (event) => {
@@ -35,8 +44,20 @@ export default function LoginPage() {
         email: form.email,
         password: form.password,
       })
+
+      if (isDoctorPortal && data.user.role !== 'doctor') {
+        logout()
+        setError('Access denied: This portal is for doctors only.')
+        return
+      }
+
+      if (!isDoctorPortal && data.user.role !== 'patient') {
+        setError('This account is not a patient account. Select the correct portal to sign in.')
+        return
+      }
+
       login(data.user, data.token)
-      navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments', { replace: true })
+      navigate(isDoctorPortal ? '/doctor' : '/my-appointments', { replace: true })
     } catch (requestError) {
       setError(
         getApiError(
@@ -49,8 +70,23 @@ export default function LoginPage() {
     }
   }
 
-  const changeMode = () => {
-    setMode(isRegister ? 'login' : 'register')
+  const fillDemoDoctorCredentials = () => {
+    setPortal('doctor')
+    setMode('login')
+    setForm((current) => ({
+      ...current,
+      email: 'doctor@medislot.com',
+      password: demoDoctorPassword,
+    }))
+    setError(
+      demoDoctorPassword
+        ? ''
+        : 'Set VITE_DEMO_DOCTOR_PASSWORD in frontend/.env to match SEED_DOCTOR_PASSWORD.'
+    )
+  }
+
+  const selectMode = (nextMode) => {
+    setMode(nextMode)
     setError('')
   }
 
@@ -71,6 +107,62 @@ export default function LoginPage() {
       </aside>
 
       <div className="auth-card">
+        <div className="portal-tabs" role="tablist" aria-label="Choose sign-in portal">
+          <button
+            aria-selected={!isDoctorPortal}
+            className={`portal-tab${!isDoctorPortal ? ' is-selected' : ''}`}
+            onClick={() => selectPortal('patient')}
+            role="tab"
+            type="button"
+          >
+            Patient Portal
+          </button>
+          <button
+            aria-selected={isDoctorPortal}
+            className={`portal-tab${isDoctorPortal ? ' is-selected' : ''}`}
+            onClick={() => selectPortal('doctor')}
+            role="tab"
+            type="button"
+          >
+            Doctor Portal
+          </button>
+        </div>
+
+        {!isDoctorPortal ? (
+          <div className="auth-mode-tabs" role="tablist" aria-label="Patient account action">
+            <button
+              aria-selected={!isRegister}
+              className={`auth-mode-tab${!isRegister ? ' is-selected' : ''}`}
+              onClick={() => selectMode('login')}
+              role="tab"
+              type="button"
+            >
+              Login
+            </button>
+            <button
+              aria-selected={isRegister}
+              className={`auth-mode-tab${isRegister ? ' is-selected' : ''}`}
+              onClick={() => selectMode('register')}
+              role="tab"
+              type="button"
+            >
+              Register (Sign Up)
+            </button>
+          </div>
+        ) : (
+          <div className="doctor-portal-help">
+            Doctor accounts are provisioned by clinic administration. Please sign in with your
+            doctor credentials.
+            <button
+              className="button button-secondary demo-credentials-button"
+              onClick={fillDemoDoctorCredentials}
+              type="button"
+            >
+              Fill Demo Doctor Credentials
+            </button>
+          </div>
+        )}
+
         <p className="eyebrow">{isRegister ? 'Get started' : 'Welcome back'}</p>
         <h2>{isRegister ? 'Create your account' : 'Sign in to MediSlot'}</h2>
         <p className="auth-subtitle">
@@ -142,21 +234,10 @@ export default function LoginPage() {
             />
           </div>
 
-          {!isRegister && (
-            <p className="field-hint">Doctor demo: doctor@medislot.com · use your configured seed password.</p>
-          )}
-
           <button className="button full-width" disabled={loading} type="submit">
             {loading ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
           </button>
         </form>
-
-        <p className="auth-switch">
-          {isRegister ? 'Already have an account?' : 'New to MediSlot?'}{' '}
-          <button className="text-button" type="button" onClick={changeMode}>
-            {isRegister ? 'Sign in' : 'Create an account'}
-          </button>
-        </p>
       </div>
     </section>
   )

@@ -79,6 +79,7 @@ npm run dev
 ```
 
 The Vite development server prints its local URL (typically `http://localhost:5173`). `VITE_API_URL` in `frontend/.env` should point to the API base URL, by default `http://localhost:5000/api/v1`.
+For the local **Fill Demo Doctor Credentials** button, set `VITE_DEMO_DOCTOR_PASSWORD` in `frontend/.env` to the same value as `SEED_DOCTOR_PASSWORD` in `backend/.env`, then restart Vite. This Vite variable is included in client-side code; configure it only for local demos, never as a production secret.
 
 Other useful frontend commands:
 
@@ -99,6 +100,7 @@ All API routes are prefixed with `/api/v1`.
 | `PATCH` | `/doctors/:id` | Doctor |
 | `POST` | `/appointments` | Patient |
 | `GET` | `/appointments/my` | Patient |
+| `GET` | `/appointments/doctor` | Doctor |
 | `PATCH` | `/appointments/:id/cancel` | Authenticated appointment owner |
 | `PATCH` | `/appointments/:id/status` | Doctor |
 

@@ -13,6 +13,7 @@ router.post(
   validateAppointment,
   appointmentController.createAppointment
 );
+router.get('/doctor', authGuard, authorize('doctor'), appointmentController.getDoctorAppointments);
 router.get('/my', authGuard, authorize('patient'), appointmentController.getMyAppointments);
 router.patch('/:id/cancel', authGuard, appointmentController.cancelAppointment);
 router.patch(

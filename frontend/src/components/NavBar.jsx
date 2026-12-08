@@ -32,22 +32,28 @@ export default function NavBar() {
         </Link>
 
         <nav className="nav-links" aria-label="Main navigation">
-          {token ? (
+          {token && role === 'patient' ? (
             <>
               <Link className={linkClass('/book')} to="/book">Book a visit</Link>
               <Link className={linkClass('/my-appointments')} to="/my-appointments">My appointments</Link>
-              {role === 'doctor' && (
-                <Link className={linkClass('/doctor')} to="/doctor">Doctor panel</Link>
-              )}
-              <div className="nav-user">
-                <span className="nav-user-name">{user?.name}</span>
-                <button className="button button-quiet" type="button" onClick={handleLogout}>
-                  Log out
-                </button>
-              </div>
+              <span className="role-badge">Role: Patient</span>
             </>
+          ) : null}
+          {token && role === 'doctor' ? (
+            <>
+              <Link className={linkClass('/doctor')} to="/doctor">Doctor panel</Link>
+              <span className="role-badge">Role: Doctor</span>
+            </>
+          ) : null}
+          {token ? (
+            <div className="nav-user">
+              <span className="nav-user-name">{user?.name}</span>
+              <button className="button button-quiet" type="button" onClick={handleLogout}>
+                Logout
+              </button>
+            </div>
           ) : (
-            <Link className="nav-signin" to="/">Sign in</Link>
+            <Link className="nav-signin" to="/">Login / Register</Link>
           )}
         </nav>
       </div>

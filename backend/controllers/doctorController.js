@@ -1,5 +1,6 @@
 const NodeCache = require('node-cache');
 const Doctor = require('../models/Doctor');
+const getDoctorForUser = require('../utils/getDoctorForUser');
 const httpError = require('../utils/httpError');
 
 const cache = new NodeCache({ stdTTL: 60, useClones: false });
@@ -19,9 +20,9 @@ const getDoctors = async (req, res) => {
 };
 
 const toggleAvailability = async (req, res) => {
-  const doctor = await Doctor.findById(req.params.id);
-  if (!doctor) {
-    throw httpError(404, 'Doctor not found');
+  const doctor = await getDoctorForUser(req.user.id);
+  if (doctor._id.toString() !== req.params.id) {
+    throw httpError(403, 'You can only update your own availability');
   }
 
   doctor.isAvailable = !doctor.isAvailable;

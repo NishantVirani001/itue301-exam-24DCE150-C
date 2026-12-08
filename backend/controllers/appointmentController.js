@@ -1,6 +1,7 @@
 const { randomBytes } = require('crypto');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const getDoctorForUser = require('../utils/getDoctorForUser');
 const appointmentEvents = require('../events/appointmentEvents');
 const httpError = require('../utils/httpError');
 
@@ -59,6 +60,16 @@ const getMyAppointments = async (req, res) => {
   return res.json({ success: true, appointments });
 };
 
+const getDoctorAppointments = async (req, res) => {
+  const doctor = await getDoctorForUser(req.user.id);
+  const appointments = await Appointment.find({ doctorId: doctor._id })
+    .sort({ date: 1, timeSlot: 1 })
+    .populate('patientId', 'name')
+    .populate('doctorId', 'name specialization');
+
+  return res.json({ success: true, appointments });
+};
+
 const cancelAppointment = async (req, res) => {
   const appointment = await Appointment.findById(req.params.id);
   if (!appointment) {
@@ -85,6 +96,11 @@ const updateAppointmentStatus = async (req, res) => {
     throw httpError(404, 'Appointment not found');
   }
 
+  const doctor = await getDoctorForUser(req.user.id);
+  if (!appointment.doctorId.equals(doctor._id)) {
+    throw httpError(403, 'You can only update appointments assigned to you');
+  }
+
   const statuses = ['booked', 'checked-in', 'in-consultation', 'completed'];
   const currentIndex = statuses.indexOf(appointment.status);
   const nextIndex = statuses.indexOf(req.body && req.body.status);
@@ -101,6 +117,7 @@ const updateAppointmentStatus = async (req, res) => {
 module.exports = {
   createAppointment,
   getMyAppointments,
+  getDoctorAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 };
