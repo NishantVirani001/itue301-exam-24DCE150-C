@@ -736,8 +736,12 @@
 
 .doctor-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.7fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+}
+
+.doctor-appointment-card .appointment-number {
+  overflow-wrap: anywhere;
 }
 
 .doctor-profile {
