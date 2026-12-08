@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import AuthContext from './AuthContextValue'
 
 const STORAGE_KEY = 'medislot-auth'
@@ -18,6 +18,7 @@ const readStoredAuth = () => {
     }
   } catch {
     localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem('token')
     return emptyAuth
   }
 }
@@ -25,23 +26,22 @@ const readStoredAuth = () => {
 export default function AuthProvider({ children }) {
   const [auth, setAuth] = useState(readStoredAuth)
 
-  useEffect(() => {
-    if (auth.token) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
-    } else {
-      localStorage.removeItem(STORAGE_KEY)
-    }
-  }, [auth])
+  const login = useCallback((userData, token) => {
+    const nextAuth = { user: userData, token, role: userData.role }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextAuth))
+    localStorage.removeItem('token')
+    setAuth(nextAuth)
+  }, [])
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem('token')
+    setAuth(emptyAuth)
+  }, [])
 
   const value = useMemo(
-    () => ({
-      ...auth,
-      login: (userData, token) => {
-        setAuth({ user: userData, token, role: userData.role })
-      },
-      logout: () => setAuth(emptyAuth),
-    }),
-    [auth]
+    () => ({ ...auth, login, logout }),
+    [auth, login, logout]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

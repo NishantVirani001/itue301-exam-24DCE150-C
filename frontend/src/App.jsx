@@ -3,6 +3,7 @@ import AuthProvider from './context/AuthContext.jsx'
 import NavBar from './components/NavBar'
 import ProtectedRoute from './components/ProtectedRoute'
 import BookAppointmentPage from './pages/BookAppointmentPage'
+// Keep this static until the next bundle comparison; React.lazy and Suspense will replace it.
 import DoctorPanel from './pages/DoctorPanel'
 import LoginPage from './pages/LoginPage'
 import MyAppointmentsPage from './pages/MyAppointmentsPage'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api, { getApiError } from '../api/client'
+import axiosClient, { getApiError } from '../api/axiosClient'
 import useAuth from '../context/useAuth'
 
 export default function LoginPage() {
@@ -23,7 +23,7 @@ export default function LoginPage() {
 
     try {
       if (isRegister) {
-        await api.post('/auth/register', {
+        await axiosClient.post('/auth/register', {
           name: form.name,
           email: form.email,
           phone: form.phone,
@@ -31,12 +31,12 @@ export default function LoginPage() {
         })
       }
 
-      const { data } = await api.post('/auth/login', {
+      const { data } = await axiosClient.post('/auth/login', {
         email: form.email,
         password: form.password,
       })
       login(data.user, data.token)
-      navigate(data.user.role === 'doctor' ? '/doctor' : '/book', { replace: true })
+      navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments', { replace: true })
     } catch (requestError) {
       setError(
         getApiError(

@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
-import api, { authHeaders, getApiError } from '../api/client'
-import useAuth from '../context/useAuth'
+import axiosClient, { getApiError } from '../api/axiosClient'
 
 const timeSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30']
 
 const today = () => new Date().toISOString().slice(0, 10)
 
 export default function BookAppointmentPage() {
-  const { token } = useAuth()
   const [doctors, setDoctors] = useState([])
   const [doctorId, setDoctorId] = useState('')
   const [date, setDate] = useState('')
@@ -21,7 +19,7 @@ export default function BookAppointmentPage() {
   useEffect(() => {
     let active = true
 
-    api.get('/doctors')
+    axiosClient.get('/doctors')
       .then(({ data }) => {
         if (!active) return
         setDoctors(data.doctors)
@@ -52,11 +50,7 @@ export default function BookAppointmentPage() {
     setSubmitting(true)
 
     try {
-      const { data } = await api.post(
-        '/appointments',
-        { doctorId, date, timeSlot, visitType },
-        authHeaders(token)
-      )
+      const { data } = await axiosClient.post('/appointments', { doctorId, date, timeSlot, visitType })
       setSuccess(`Your appointment ${data.appointment.appointmentNo} is booked.`)
       setDate('')
       setTimeSlot('')

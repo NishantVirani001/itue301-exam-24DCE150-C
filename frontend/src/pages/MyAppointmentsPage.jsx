@@ -1,54 +1,69 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AppointmentCard from '../components/AppointmentCard'
-import api, { authHeaders, getApiError } from '../api/client'
+import axiosClient, { getApiError } from '../api/axiosClient'
 import useAuth from '../context/useAuth'
 
+const statuses = ['booked', 'checked-in', 'in-consultation', 'completed', 'cancelled']
+
 export default function MyAppointmentsPage() {
-  const { token } = useAuth()
+  const { token, logout } = useAuth()
+  const navigate = useNavigate()
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [visitTypeFilter, setVisitTypeFilter] = useState('all')
 
   useEffect(() => {
     let active = true
 
-    api.get('/appointments/my', authHeaders(token))
+    axiosClient.get('/appointments/my')
       .then(({ data }) => {
         if (active) setAppointments(data.appointments)
       })
       .catch((requestError) => {
-        if (active) setError(getApiError(requestError, 'Could not load your appointments.'))
+        if (!active) return
+        if (requestError.response?.status === 401) {
+          logout()
+          navigate('/', { replace: true })
+          return
+        }
+        setError('Unable to load your appointments. Please try again.')
       })
       .finally(() => {
         if (active) setLoading(false)
       })
 
     return () => { active = false }
-  }, [token])
-
-  const loadAppointments = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const { data } = await api.get('/appointments/my', authHeaders(token))
-      setAppointments(data.appointments)
-    } catch (requestError) {
-      setError(getApiError(requestError, 'Could not load your appointments.'))
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [token, logout, navigate])
 
   const cancelAppointment = async (appointmentId) => {
     setError('')
     try {
-      await api.patch(`/appointments/${appointmentId}/cancel`, {}, authHeaders(token))
-      await loadAppointments()
+      const { data } = await axiosClient.patch(`/appointments/${appointmentId}/cancel`)
+      setAppointments((current) =>
+        current.map((appointment) =>
+          appointment._id === appointmentId
+            ? { ...appointment, ...data.appointment, doctorId: appointment.doctorId }
+            : appointment
+        )
+      )
     } catch (requestError) {
+      if (requestError.response?.status === 401) {
+        logout()
+        navigate('/', { replace: true })
+        return
+      }
       setError(getApiError(requestError, 'Could not cancel this appointment.'))
     }
   }
+
+  const filteredAppointments = appointments.filter((appointment) => {
+    const matchesStatus = statusFilter === 'all' || appointment.status === statusFilter
+    const matchesVisitType = visitTypeFilter === 'all' || appointment.visitType === visitTypeFilter
+    return matchesStatus && matchesVisitType
+  })
 
   return (
     <section className="page-section">
@@ -65,22 +80,57 @@ export default function MyAppointmentsPage() {
       {loading ? (
         <div className="loading-state"><div className="loading-dot" />Loading your appointments…</div>
       ) : appointments.length > 0 ? (
-        <div className="appointment-list">
-          {appointments.map((appointment) => (
-            <AppointmentCard
-              appointmentId={appointment._id}
-              appointmentNo={appointment.appointmentNo}
-              date={appointment.date}
-              doctorName={appointment.doctorId?.name || 'Doctor'}
-              fee={appointment.fee}
-              key={appointment._id}
-              onCancel={cancelAppointment}
-              status={appointment.status}
-              timeSlot={appointment.timeSlot}
-              visitType={appointment.visitType}
-            />
-          ))}
-        </div>
+        <>
+          <div className="appointment-filters">
+            <div className="field filter-field">
+              <label htmlFor="statusFilter">Status</label>
+              <select
+                id="statusFilter"
+                onChange={(event) => setStatusFilter(event.target.value)}
+                value={statusFilter}
+              >
+                <option value="all">All</option>
+                {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+              </select>
+            </div>
+            <div className="field filter-field">
+              <label htmlFor="visitTypeFilter">Visit type</label>
+              <select
+                id="visitTypeFilter"
+                onChange={(event) => setVisitTypeFilter(event.target.value)}
+                value={visitTypeFilter}
+              >
+                <option value="all">All</option>
+                <option value="in-person">in-person</option>
+                <option value="video">video</option>
+              </select>
+            </div>
+          </div>
+
+          {filteredAppointments.length > 0 ? (
+            <div className="appointment-list">
+              {filteredAppointments.map((appointment) => (
+                <AppointmentCard
+                  appointmentId={appointment._id}
+                  appointmentNo={appointment.appointmentNo}
+                  date={appointment.date}
+                  doctorName={appointment.doctorId?.name || 'Doctor'}
+                  fee={appointment.fee}
+                  key={appointment._id}
+                  onCancel={cancelAppointment}
+                  status={appointment.status}
+                  timeSlot={appointment.timeSlot}
+                  visitType={appointment.visitType}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="empty-card">
+              <h2>No matching appointments</h2>
+              <p>Try changing one or both filters.</p>
+            </div>
+          )}
+        </>
       ) : (
         <div className="empty-card">
           <div className="empty-icon" aria-hidden="true">＋</div>

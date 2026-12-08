@@ -499,6 +499,25 @@
   gap: 14px;
 }
 
+.appointment-filters {
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.filter-field {
+  min-width: 185px;
+}
+
+.filter-field select {
+  min-height: 42px;
+}
+
 .appointment-card {
   padding: 22px 24px;
   display: grid;
@@ -860,6 +879,15 @@
     grid-template-columns: 1fr;
   }
 
+  .appointment-filters {
+    justify-content: stretch;
+  }
+
+  .filter-field {
+    min-width: 0;
+    flex: 1;
+  }
+
   .fee-card {
     position: static;
   }
@@ -917,6 +945,10 @@
     grid-template-columns: 1fr;
     padding: 19px;
     gap: 16px;
+  }
+
+  .appointment-filters {
+    flex-direction: column;
   }
 
   .appointment-side {

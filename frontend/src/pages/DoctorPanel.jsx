@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import api, { authHeaders, getApiError } from '../api/client'
+import axiosClient, { getApiError } from '../api/axiosClient'
 import useAuth from '../context/useAuth'
 
 export default function DoctorPanel() {
-  const { token, user } = useAuth()
+  const { user } = useAuth()
   const [doctor, setDoctor] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -12,7 +12,7 @@ export default function DoctorPanel() {
   useEffect(() => {
     let active = true
 
-    api.get('/doctors')
+    axiosClient.get('/doctors')
       .then(({ data }) => {
         if (!active) return
         const profile = data.doctors.find((entry) => entry.name === user?.name)
@@ -33,7 +33,7 @@ export default function DoctorPanel() {
     setSaving(true)
     setError('')
     try {
-      const { data } = await api.patch(`/doctors/${doctor._id}`, {}, authHeaders(token))
+      const { data } = await axiosClient.patch(`/doctors/${doctor._id}`, {})
       setDoctor(data.doctor)
     } catch (requestError) {
       setError(getApiError(requestError, 'Could not update availability.'))
