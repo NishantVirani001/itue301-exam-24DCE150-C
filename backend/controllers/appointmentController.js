@@ -1,6 +1,7 @@
 const { randomBytes } = require('crypto');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const appointmentEvents = require('../events/appointmentEvents');
 const httpError = require('../utils/httpError');
 
 const createAppointment = async (req, res) => {
@@ -38,6 +39,13 @@ const createAppointment = async (req, res) => {
     timeSlot,
     visitType,
     fee,
+  });
+
+  appointmentEvents.emit('appointment-booked', {
+    appointmentNo: appointment.appointmentNo,
+    doctorName: doctor.name,
+    date,
+    timeSlot,
   });
 
   return res.status(201).json({ success: true, appointment });
